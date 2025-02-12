@@ -8,8 +8,11 @@ use excel_rs_csv::{bytes_to_csv, get_headers, get_next_record};
 use excel_rs_xlsx::WorkBook;
 use numpy::PyReadonlyArray2;
 use postgres::PyPostgresClient;
+use pyo3::{
+    prelude::*,
+    types::{PyBytes, PyList},
+};
 use utils::chrono_to_xlsx_date;
-use pyo3::{prelude::*, types::{PyBytes, PyList}};
 
 #[pymodule]
 fn _excel_rs<'py>(m: &Bound<'py, PyModule>) -> PyResult<()> {
@@ -53,6 +56,7 @@ fn _excel_rs<'py>(m: &Bound<'py, PyModule>) -> PyResult<()> {
     fn py_2d_to_xlsx<'py>(
         py: Python<'py>,
         list: PyReadonlyArray2<'py, PyObject>,
+        sheet_name: String,
     ) -> Bound<'py, PyBytes> {
         let ndarray = list.as_array();
 
@@ -78,7 +82,7 @@ fn _excel_rs<'py>(m: &Bound<'py, PyModule>) -> PyResult<()> {
 
         let output_buffer = vec![];
         let mut workbook = WorkBook::new(Cursor::new(output_buffer));
-        let mut worksheet = workbook.get_worksheet(String::from("Sheet 1"));
+        let mut worksheet = workbook.get_worksheet(sheet_name);
 
         for row in ndarray_str.rows() {
             let bytes = row.map(|x| x.as_bytes()).to_vec();
@@ -102,6 +106,7 @@ fn _excel_rs<'py>(m: &Bound<'py, PyModule>) -> PyResult<()> {
         py: Python<'py>,
         list: PyReadonlyArray2<'py, PyObject>,
         types: Bound<'py, PyList>,
+        sheet_name: String,
     ) -> Bound<'py, PyBytes> {
         let ndarray = list.as_array();
 
@@ -136,7 +141,7 @@ fn _excel_rs<'py>(m: &Bound<'py, PyModule>) -> PyResult<()> {
 
         let output_buffer = vec![];
         let mut workbook = WorkBook::new(Cursor::new(output_buffer));
-        let mut worksheet = workbook.get_typed_worksheet(String::from("Sheet 1"));
+        let mut worksheet = workbook.get_typed_worksheet(String::from(sheet_name));
 
         for row in ndarray_str.rows() {
             let bytes = row.map(|x| x.as_bytes()).to_vec();
